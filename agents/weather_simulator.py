@@ -19,5 +19,9 @@ class WeatherSimulator(BaseAgent):
         Returns:
             Один из вариантов: "ясно", "дождь", "сильный ветер"
         """
-        return random.choice(self.WEATHER_OPTIONS)
+        self.logger.info("Генерация случайной метеосводки...")
+        weather = random.choice(self.WEATHER_OPTIONS)
+        self.logger.info(f"Сгенерирована метеосводка: {weather}")
+        
+        return weather
 

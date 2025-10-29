@@ -41,3 +41,11 @@ Thumbs.db
 documents/*.txt
 !documents/.gitkeep
 
+# Тесты
+tests/**/__pycache__/
+tests/**/*.pyc
+
+# Логи
+logs/
+*.log
+

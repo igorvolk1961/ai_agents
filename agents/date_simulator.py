@@ -24,13 +24,19 @@ class DateSimulator(BaseAgent):
         Returns:
             Текущая дата в виде строки
         """
+        self.logger.info(f"Чтение даты из конфигурационного файла: {self.config_path}")
+        
         if not self.config_path.exists():
+            self.logger.error(f"Конфигурационный файл не найден: {self.config_path}")
             raise FileNotFoundError(f"Конфигурационный файл не найден: {self.config_path}")
         
         with open(self.config_path, 'r', encoding='utf-8') as f:
             config = json.load(f)
         
-        return config.get("current_date", "")
+        date = config.get("current_date", "")
+        self.logger.info(f"Дата успешно получена: {date}")
+        
+        return date
     
     # def get_date_format(self) -> str:
     #     """

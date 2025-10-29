@@ -33,7 +33,10 @@ class ConstructionManager(BaseAgent):
         Returns:
             Список путей к сгенерированным документам
         """
+        self.logger.info(f"Начало обработки запроса. Дата: {date}, Погода: {weather}")
+        
         planned_works = work_schedule.get("planned_works", {})
+        self.logger.info(f"Запланированные работы: {planned_works}")
         
         # Проверка разрешенности работ
         works_allowed = self._check_works_allowed(planned_works, regulations, weather)
@@ -41,13 +44,18 @@ class ConstructionManager(BaseAgent):
         generated_documents = []
         
         if works_allowed["all_allowed"]:
+            self.logger.info("Все запланированные работы разрешены. Генерация наряда-допуска...")
             # Генерируем наряд-допуск на запланированные работы
             permit_path = self._generate_work_permit(planned_works, date, weather)
             generated_documents.append(permit_path)
+            self.logger.info(f"Наряд-допуск сгенерирован: {permit_path}")
         else:
+            self.logger.warning(f"Некоторые работы запрещены: {works_allowed['blocked_works']}")
+            self.logger.info("Генерация наряда-допуска на работы в помещении и докладной записки...")
             # Генерируем наряд-допуск на работы в помещении и докладную записку
             indoor_permit_path = self._generate_indoor_work_permit(date)
             generated_documents.append(indoor_permit_path)
+            self.logger.info(f"Наряд-допуск на работы в помещении сгенерирован: {indoor_permit_path}")
             
             report_path = self._generate_report_note(
                 planned_works, 
@@ -56,6 +64,9 @@ class ConstructionManager(BaseAgent):
                 date
             )
             generated_documents.append(report_path)
+            self.logger.info(f"Докладная записка сгенерирована: {report_path}")
+        
+        self.logger.info(f"Обработка завершена. Всего документов: {len(generated_documents)}")
         
         return generated_documents
     
@@ -75,29 +86,39 @@ class ConstructionManager(BaseAgent):
                 "blocked_works": list - список заблокированных типов работ
             }
         """
+        self.logger.debug(f"Проверка разрешенности работ для погоды: {weather}")
+        
         rules = regulations.get("rules", {})
         blocked_works = []
         
         # Проверка работ в помещении - всегда разрешены
         if planned_works.get("indoor_works", False):
-            pass  # Работы в помещении всегда разрешены
+            self.logger.debug("Работы в помещении запланированы - всегда разрешены")
         
         # Проверка земляных работ
         if planned_works.get("earth_works", False):
             allowed_weathers = rules.get("earth_works", [])
+            self.logger.debug(f"Земляные работы запланированы. Разрешенные погоды: {allowed_weathers}")
             if weather not in allowed_weathers:
                 blocked_works.append("земляные работы")
+                self.logger.warning(f"Земляные работы запрещены при погоде: {weather}")
         
         # Проверка высотных работ
         if planned_works.get("height_works", False):
             allowed_weathers = rules.get("height_works", [])
+            self.logger.debug(f"Высотные работы запланированы. Разрешенные погоды: {allowed_weathers}")
             if weather not in allowed_weathers:
                 blocked_works.append("высотные работы")
+                self.logger.warning(f"Высотные работы запрещены при погоде: {weather}")
         
-        return {
+        result = {
             "all_allowed": len(blocked_works) == 0,
             "blocked_works": blocked_works
         }
+        
+        self.logger.debug(f"Результат проверки: {result}")
+        
+        return result
     
     def _generate_work_permit(self, planned_works: dict, date: str, weather: str) -> Path:
         """
@@ -111,6 +132,7 @@ class ConstructionManager(BaseAgent):
         Returns:
             Путь к созданному документу
         """
+        self.logger.debug("Генерация наряда-допуска на запланированные работы...")
         template = self.rag_agent.get_template("work_permit.txt")
         
         # Формируем список работ
@@ -139,6 +161,8 @@ class ConstructionManager(BaseAgent):
         with open(filepath, 'w', encoding='utf-8') as f:
             f.write(document)
         
+        self.logger.debug(f"Наряд-допуск сохранен в: {filepath}")
+        
         return filepath
     
     def _generate_indoor_work_permit(self, date: str) -> Path:
@@ -151,6 +175,7 @@ class ConstructionManager(BaseAgent):
         Returns:
             Путь к созданному документу
         """
+        self.logger.debug("Генерация наряда-допуска на работы в помещении...")
         template = self.rag_agent.get_template("indoor_work_permit.txt")
         
         # Заполняем шаблон
@@ -163,6 +188,8 @@ class ConstructionManager(BaseAgent):
         
         with open(filepath, 'w', encoding='utf-8') as f:
             f.write(document)
+        
+        self.logger.debug(f"Наряд-допуск на работы в помещении сохранен в: {filepath}")
         
         return filepath
     
@@ -185,6 +212,7 @@ class ConstructionManager(BaseAgent):
         Returns:
             Путь к созданному документу
         """
+        self.logger.debug(f"Генерация докладной записки. Заблокированные работы: {blocked_works}")
         template = self.rag_agent.get_template("report_note.txt")
         
         blocked_works_str = ", ".join(blocked_works)
@@ -203,6 +231,8 @@ class ConstructionManager(BaseAgent):
         
         with open(filepath, 'w', encoding='utf-8') as f:
             f.write(document)
+        
+        self.logger.debug(f"Докладная записка сохранена в: {filepath}")
         
         return filepath
 
