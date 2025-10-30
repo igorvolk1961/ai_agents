@@ -7,10 +7,13 @@ from typing import Dict, Any
 # Добавляем корневую директорию в путь для импорта
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from agents.rag_simulator import RAGSimulator
+def _read_json(path: Path):
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
 
-# Глобальный экземпляр симулятора (singleton pattern)
-_rag_simulator: RAGSimulator = None
+def _read_template(path: Path) -> str:
+    with open(path, "r", encoding="utf-8") as f:
+        return f.read()
 
 
 # Определение функции в формате OpenAI
@@ -50,24 +53,46 @@ def execute(document_type: str, template_name: str = None) -> Dict[str, Any] | s
         Содержимое документа (dict для JSON, str для шаблонов),
         или dict с ошибкой если документ не найден
     """
-    global _rag_simulator
-    
-    if _rag_simulator is None:
-        _rag_simulator = RAGSimulator()
-    
     try:
-        kwargs = {}
+        cwd = Path.cwd()
+        data_dirs = [
+            cwd / "test_data",
+            cwd / "data",
+            Path(__file__).parent.parent.parent / "data",
+        ]
+
+        if document_type == "work_schedule":
+            for d in data_dirs:
+                p = d / "work_schedule.json"
+                if p.exists():
+                    return _read_json(p)
+            raise FileNotFoundError("work_schedule.json not found")
+
+        if document_type == "regulations":
+            for d in data_dirs:
+                p = d / "regulations.json"
+                if p.exists():
+                    return _read_json(p)
+            raise FileNotFoundError("regulations.json not found")
+
         if document_type == "template":
             if not template_name:
                 return {
                     "error": "document_not_found",
                     "document_type": document_type,
-                    "message": "Для получения шаблона необходимо указать template_name"
+                    "message": "Для получения шаблона необходимо указать template_name",
                 }
-            kwargs["template_name"] = template_name
-        
-        result = _rag_simulator.process(document_type, **kwargs)
-        return result
+            for d in data_dirs:
+                p = d / "templates" / template_name
+                if p.exists():
+                    return _read_template(p)
+            raise FileNotFoundError(f"template {template_name} not found")
+
+        return {
+            "error": "document_error",
+            "document_type": document_type,
+            "message": f"Неизвестный тип документа: {document_type}",
+        }
     except FileNotFoundError as e:
         return {
             "error": "document_not_found",

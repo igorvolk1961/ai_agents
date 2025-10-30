@@ -5,7 +5,13 @@ import tempfile
 import os
 import logging
 from pathlib import Path
-from agents.orchestrator import Orchestrator
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+
+from ai_agents.helpers.construction_manager_ai import ConstructionManager
 
 # Логирование включено - запись будет в файл логов тестов
 
@@ -23,6 +29,17 @@ class TestIntegration(unittest.TestCase):
         self.test_templates_dir = self.test_data_dir / "templates"
         self.test_templates_dir.mkdir(exist_ok=True)
         self.test_documents_dir = self.test_data_dir / "documents"
+        
+        # Конфигурация LLM для агентов (ищется по относительному пути data/llm_config.json)
+        self.test_ai_data_dir = Path(self.temp_dir) / "data"
+        self.test_ai_data_dir.mkdir(exist_ok=True)
+        repo_llm_config = Path(__file__).parent.parent / "data" / "llm_config.json"
+        if repo_llm_config.exists():
+            content = repo_llm_config.read_text(encoding="utf-8")
+            with open(self.test_ai_data_dir / "llm_config.json", "w", encoding="utf-8") as f:
+                f.write(content)
+        else:
+            raise FileNotFoundError("Отсутствует файл конфигурации LLM data/llm_config.json в корне репозитория")
         
         # Сохраняем оригинальные пути для восстановления
         self.original_cwd = os.getcwd()
@@ -88,46 +105,39 @@ class TestIntegration(unittest.TestCase):
                     pass
     
     def test_orchestrator_complete_flow(self):
-        """Тест полного цикла работы оркестратора."""
-        # Создаем оркестратор с тестовыми путями
+        """Интеграция: чтение входов и полный цикл через ConstructionManager из ai_agents."""
         os.chdir(self.temp_dir)
-        
-        from agents.date_simulator import DateSimulator
-        from agents.weather_simulator import WeatherSimulator
-        from agents.rag_simulator import RAGSimulator
-        from agents.construction_manager import ConstructionManager
-        
-        class TestOrchestrator:
-            def __init__(self, test_data_dir, test_documents_dir):
-                self.date_simulator = DateSimulator(str(test_data_dir / "config.json"))
-                self.weather_simulator = WeatherSimulator()
-                self.rag_simulator = RAGSimulator(str(test_data_dir))
-                self.construction_manager = ConstructionManager(
-                    self.rag_simulator,
-                    documents_dir=str(test_documents_dir)
-                )
-            
-            def process(self):
-                current_date = self.date_simulator.process()
-                weather = self.weather_simulator.process()
-                work_schedule = self.rag_simulator.process("work_schedule")
-                regulations = self.rag_simulator.process("regulations")
-                generated_documents = self.construction_manager.process(
-                    work_schedule=work_schedule,
-                    regulations=regulations,
-                    weather=weather,
-                    date=current_date
-                )
-                return {
-                    "date": current_date,
-                    "weather": weather,
-                    "work_schedule": work_schedule,
-                    "regulations": regulations,
-                    "generated_documents": [str(doc) for doc in generated_documents]
-                }
-        
-        orchestrator = TestOrchestrator(self.test_data_dir, self.test_documents_dir)
-        result = orchestrator.process()
+
+        # Читаем входные данные, подготовленные в setUp
+        with open(self.test_data_dir / "config.json", "r", encoding="utf-8") as f:
+            cfg = json.load(f)
+        current_date = cfg["current_date"]
+
+        with open(self.test_data_dir / "work_schedule.json", "r", encoding="utf-8") as f:
+            work_schedule = json.load(f)
+
+        with open(self.test_data_dir / "regulations.json", "r", encoding="utf-8") as f:
+            regulations = json.load(f)
+
+        # Фиксированная погода для детерминизма
+        weather = "дождь"
+
+        # Конвейер ai_agents
+        cm = ConstructionManager()
+        generated_documents = cm.process(
+            work_schedule=work_schedule,
+            regulations=regulations,
+            weather=weather,
+            date=current_date,
+        )
+
+        result = {
+            "date": current_date,
+            "weather": weather,
+            "work_schedule": work_schedule,
+            "regulations": regulations,
+            "generated_documents": [str(doc) for doc in generated_documents],
+        }
         
         # Проверяем структуру результата
         self.assertIn("date", result)
@@ -149,44 +159,100 @@ class TestIntegration(unittest.TestCase):
         for doc_path in result["generated_documents"]:
             self.assertTrue(os.path.exists(doc_path))
     
-    def test_orchestrator_with_different_scenarios(self):
-        """Тест оркестратора с различными сценариями."""
+    def test_rain_generates_permit_and_report(self):
+        """Сценарии: при дожде ожидаются наряд-допуск и докладная (2 документа)."""
         os.chdir(self.temp_dir)
-        
-        from agents.date_simulator import DateSimulator
-        from agents.rag_simulator import RAGSimulator
-        from agents.construction_manager import ConstructionManager
-        from agents.weather_simulator import WeatherSimulator
-        
-        date_sim = DateSimulator(str(self.test_data_dir / "config.json"))
-        rag_sim = RAGSimulator(str(self.test_data_dir))
-        const_mgr = ConstructionManager(rag_sim, documents_dir=str(self.test_documents_dir))
-        
-        # Тестируем с фиксированной погодой для проверки логики
-        work_schedule = rag_sim.process("work_schedule")
-        regulations = rag_sim.process("regulations")
-        current_date = date_sim.process()
-        
-        # Сценарий 1: Ясная погода - все разрешено
-        # Используем mock погоды
-        class FixedWeatherSimulator(WeatherSimulator):
-            def process(self):
-                return "ясно"
-        
-        weather_sim = FixedWeatherSimulator()
-        weather = weather_sim.process()
-        
-        documents = const_mgr.process(
+
+        with open(self.test_data_dir / "config.json", "r", encoding="utf-8") as f:
+            cfg = json.load(f)
+        current_date = cfg["current_date"]
+
+        with open(self.test_data_dir / "work_schedule.json", "r", encoding="utf-8") as f:
+            work_schedule = json.load(f)
+
+        with open(self.test_data_dir / "regulations.json", "r", encoding="utf-8") as f:
+            regulations = json.load(f)
+
+        weather = "дождь"
+
+        cm = ConstructionManager()
+        documents = cm.process(
             work_schedule=work_schedule,
             regulations=regulations,
             weather=weather,
-            date=current_date
+            date=current_date,
         )
-        
-        # При ясной погоде должен быть только наряд-допуск
+
+        # При дожде: indoor_works разрешены, остальные заблокированы → 2 документа
+        self.assertEqual(len(documents), 2)
+        self.assertIn("work_permit", str(documents[0]))
+        self.assertTrue(any("report" in str(p) for p in documents))
+
+
+    def test_only_earth_works_in_rain(self):
+        """Только земляные работы в плане и погода "дождь" → только докладная."""
+        os.chdir(self.temp_dir)
+
+        with open(self.test_data_dir / "config.json", "r", encoding="utf-8") as f:
+            cfg = json.load(f)
+        current_date = cfg["current_date"]
+
+        with open(self.test_data_dir / "work_schedule.json", "r", encoding="utf-8") as f:
+            work_schedule = json.load(f)
+        # Только земляные работы запланированы
+        work_schedule["planned_works"] = {
+            "earth_works": True,
+            "height_works": False,
+            "indoor_works": False,
+        }
+
+        with open(self.test_data_dir / "regulations.json", "r", encoding="utf-8") as f:
+            regulations = json.load(f)
+
+        weather = "дождь"
+
+        cm = ConstructionManager()
+        documents = cm.process(
+            work_schedule=work_schedule,
+            regulations=regulations,
+            weather=weather,
+            date=current_date,
+        )
+
+        # Земляные работы при дожде запрещены, indoor не запланированы → только докладная
+        self.assertEqual(len(documents), 1)
+        self.assertTrue(any("report" in str(p) for p in documents))
+        self.assertFalse(any("work_permit" in str(p) for p in documents))
+
+    def test_clear_generates_only_permit(self):
+        """Ясно: при наличии любых допустимых работ → только наряд-допуск."""
+        os.chdir(self.temp_dir)
+
+        with open(self.test_data_dir / "config.json", "r", encoding="utf-8") as f:
+            cfg = json.load(f)
+        current_date = cfg["current_date"]
+
+        with open(self.test_data_dir / "work_schedule.json", "r", encoding="utf-8") as f:
+            work_schedule = json.load(f)
+        # Оставим базовый план: все три вида запланированы
+
+        with open(self.test_data_dir / "regulations.json", "r", encoding="utf-8") as f:
+            regulations = json.load(f)
+
+        weather = "ясно"
+
+        cm = ConstructionManager()
+        documents = cm.process(
+            work_schedule=work_schedule,
+            regulations=regulations,
+            weather=weather,
+            date=current_date,
+        )
+
+        # При ясной погоде все работы разрешены → только наряд-допуск
         self.assertEqual(len(documents), 1)
         self.assertIn("work_permit", str(documents[0]))
-
+        self.assertFalse(any("report" in str(p) for p in documents))
 
 if __name__ == '__main__':
     unittest.main()

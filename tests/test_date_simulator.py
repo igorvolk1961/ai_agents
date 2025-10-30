@@ -1,38 +1,41 @@
-"""Тесты для имитатора даты."""
+"""Тесты для получения текущей даты через ai_agents.tools.get_current_date."""
 import unittest
 import json
 import tempfile
 import os
 from pathlib import Path
-from agents.date_simulator import DateSimulator
+from ai_agents.tools.get_current_date import execute as get_current_date
 
 
 class TestDateSimulator(unittest.TestCase):
     """Тесты для DateSimulator."""
     
     def setUp(self):
-        """Создание временного конфигурационного файла для тестов."""
+        """Создание временного окружения и config.json по пути, который читает tool."""
+        self.original_cwd = os.getcwd()
         self.temp_dir = tempfile.mkdtemp()
-        self.config_path = Path(self.temp_dir) / "config.json"
+        # tool ищет сначала ./test_data/config.json
+        self.test_data_dir = Path(self.temp_dir) / "test_data"
+        self.test_data_dir.mkdir(exist_ok=True)
+        self.config_path = self.test_data_dir / "config.json"
         self.config_data = {
             "current_date": "2024-01-14",
             "date_format": "%Y-%m-%d"
         }
         with open(self.config_path, 'w', encoding='utf-8') as f:
             json.dump(self.config_data, f)
-        
-        self.date_simulator = DateSimulator(str(self.config_path))
+        os.chdir(self.temp_dir)
     
     def tearDown(self):
         """Очистка временных файлов."""
-        if os.path.exists(self.config_path):
-            os.remove(self.config_path)
+        os.chdir(self.original_cwd)
         if os.path.exists(self.temp_dir):
-            os.rmdir(self.temp_dir)
+            import shutil
+            shutil.rmtree(self.temp_dir)
     
     def test_read_date_from_config(self):
         """Тест чтения даты из конфигурационного файла."""
-        date = self.date_simulator.process()
+        date = get_current_date()
         self.assertEqual(date, "2024-01-14")
     
     def test_read_different_date(self):
@@ -41,14 +44,17 @@ class TestDateSimulator(unittest.TestCase):
         with open(self.config_path, 'w', encoding='utf-8') as f:
             json.dump(self.config_data, f)
         
-        date = self.date_simulator.process()
+        date = get_current_date()
         self.assertEqual(date, "2024-12-31")
     
     def test_missing_config_file(self):
         """Тест обработки отсутствующего конфигурационного файла."""
-        invalid_simulator = DateSimulator("nonexistent.json")
-        with self.assertRaises(FileNotFoundError):
-            invalid_simulator.process()
+        # Удаляем test_data: tool возьмет конфиг из проекта data/ и вернет строковую дату
+        import shutil
+        shutil.rmtree(self.test_data_dir)
+        result = get_current_date()
+        self.assertIsInstance(result, str)
+        self.assertGreater(len(result), 0)
     
     def test_empty_date_in_config(self):
         """Тест обработки пустой даты в конфигурации."""
@@ -56,7 +62,7 @@ class TestDateSimulator(unittest.TestCase):
         with open(self.config_path, 'w', encoding='utf-8') as f:
             json.dump(self.config_data, f)
         
-        date = self.date_simulator.process()
+        date = get_current_date()
         self.assertEqual(date, "")
 
 

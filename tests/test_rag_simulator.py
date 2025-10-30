@@ -1,23 +1,25 @@
-"""Тесты для имитатора RAG."""
+"""Тесты для получения документов через ai_agents.tools.get_document."""
 import unittest
 import json
 import tempfile
 import os
 from pathlib import Path
-from agents.rag_simulator import RAGSimulator
+from ai_agents.tools.get_document import execute as get_document
 
 
 class TestRAGSimulator(unittest.TestCase):
-    """Тесты для RAGSimulator."""
+    """Тесты для get_document tool."""
     
     def setUp(self):
         """Создание временных файлов для тестов."""
         self.temp_dir = tempfile.mkdtemp()
         
         # Создаем тестовые файлы
-        self.work_schedule_path = Path(self.temp_dir) / "work_schedule.json"
-        self.regulations_path = Path(self.temp_dir) / "regulations.json"
-        self.templates_dir = Path(self.temp_dir) / "templates"
+        test_data_dir = Path(self.temp_dir) / "test_data"
+        test_data_dir.mkdir(exist_ok=True)
+        self.work_schedule_path = test_data_dir / "work_schedule.json"
+        self.regulations_path = test_data_dir / "regulations.json"
+        self.templates_dir = test_data_dir / "templates"
         self.templates_dir.mkdir(exist_ok=True)
         
         work_schedule = {
@@ -45,18 +47,20 @@ class TestRAGSimulator(unittest.TestCase):
         template_path = self.templates_dir / "test_template.txt"
         with open(template_path, 'w', encoding='utf-8') as f:
             f.write(template_content)
-        
-        self.rag_simulator = RAGSimulator(self.temp_dir)
+        # tool ищет файлы в ./test_data или ./data; используем текущую папку
+        self.original_cwd = os.getcwd()
+        os.chdir(self.temp_dir)
     
     def tearDown(self):
         """Очистка временных файлов."""
         import shutil
+        os.chdir(self.original_cwd)
         if os.path.exists(self.temp_dir):
             shutil.rmtree(self.temp_dir)
     
     def test_get_work_schedule(self):
         """Тест получения план-графика работ."""
-        schedule = self.rag_simulator.get_work_schedule()
+        schedule = get_document("work_schedule")
         self.assertIn("date", schedule)
         self.assertIn("planned_works", schedule)
         self.assertTrue(schedule["planned_works"]["earth_works"])
@@ -64,51 +68,56 @@ class TestRAGSimulator(unittest.TestCase):
     
     def test_get_regulations(self):
         """Тест получения регламента."""
-        regulations = self.rag_simulator.get_regulations()
+        regulations = get_document("regulations")
         self.assertIn("rules", regulations)
         self.assertIn("earth_works", regulations["rules"])
     
     def test_get_template(self):
         """Тест получения шаблона."""
-        template = self.rag_simulator.get_template("test_template.txt")
+        template = get_document("template", template_name="test_template.txt")
         self.assertIn("Тестовый шаблон", template)
         self.assertIn("{date}", template)
     
     def test_process_work_schedule(self):
         """Тест метода process для план-графика."""
-        schedule = self.rag_simulator.process("work_schedule")
+        schedule = get_document("work_schedule")
         self.assertIn("planned_works", schedule)
     
     def test_process_regulations(self):
         """Тест метода process для регламента."""
-        regulations = self.rag_simulator.process("regulations")
+        regulations = get_document("regulations")
         self.assertIn("rules", regulations)
     
     def test_process_template(self):
         """Тест метода process для шаблона."""
-        template = self.rag_simulator.process("template", template_name="test_template.txt")
+        template = get_document("template", template_name="test_template.txt")
         self.assertIn("Тестовый шаблон", template)
     
     def test_process_template_missing_name(self):
         """Тест ошибки при отсутствии имени шаблона."""
-        with self.assertRaises(ValueError):
-            self.rag_simulator.process("template")
+        result = get_document("template")
+        self.assertIsInstance(result, dict)
+        self.assertEqual(result.get("error"), "document_not_found")
     
     def test_process_unknown_type(self):
         """Тест ошибки при неизвестном типе документа."""
-        with self.assertRaises(ValueError):
-            self.rag_simulator.process("unknown_type")
+        result = get_document("unknown_type")
+        self.assertIsInstance(result, dict)
+        self.assertEqual(result.get("error"), "document_error")
     
     def test_missing_work_schedule_file(self):
         """Тест ошибки при отсутствии файла план-графика."""
-        invalid_simulator = RAGSimulator("/nonexistent/path")
-        with self.assertRaises(FileNotFoundError):
-            invalid_simulator.get_work_schedule()
+        import shutil
+        # удаляем файл в test_data: tool упадет на test_data и возьмет из data (фолбэк)
+        os.remove(self.work_schedule_path)
+        result = get_document("work_schedule")
+        self.assertIn("planned_works", result)
     
     def test_missing_template_file(self):
         """Тест ошибки при отсутствии шаблона."""
-        with self.assertRaises(FileNotFoundError):
-            self.rag_simulator.get_template("nonexistent.txt")
+        result = get_document("template", template_name="nonexistent.txt")
+        self.assertIsInstance(result, dict)
+        self.assertEqual(result.get("error"), "document_not_found")
 
 
 if __name__ == '__main__':

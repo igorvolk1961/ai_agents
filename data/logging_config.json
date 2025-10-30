@@ -2,7 +2,7 @@
   "log_dir": "logs",
   "clear_old_logs": true,
   "file_level": "DEBUG",
-  "console_level": "DEBUG",
+  "console_level": "INFO",
   "format": "%(asctime)s - [%(levelname)s] - %(name)s - %(message)s",
   "datefmt": "%Y-%m-%d %H:%M:%S"
 }
