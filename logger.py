@@ -1,11 +1,14 @@
-"""Модуль для настройки логирования системы."""
+"""Модуль для настройки логирования системы (конфиг из data/logging_config.json)."""
 import logging
 import os
+import json
 from pathlib import Path
 from datetime import datetime
 
 
-def setup_logger(log_dir: str = "logs", log_level: int = logging.INFO, clear_old_logs: bool = True) -> logging.Logger:
+def setup_logger(
+    config_path: str = "data/logging_config.json",
+) -> logging.Logger:
     """
     Настройка логирования системы.
     
@@ -17,6 +20,38 @@ def setup_logger(log_dir: str = "logs", log_level: int = logging.INFO, clear_old
     Returns:
         Настроенный логгер
     """
+    # Загружаем конфигурацию
+    log_dir = "logs"
+    clear_old_logs = True
+    file_level_name = "INFO"
+    console_level_name = "INFO"
+    fmt = '%(asctime)s - [%(levelname)s] - %(name)s - %(message)s'
+    datefmt = '%Y-%m-%d %H:%M:%S'
+
+    cfg_path = Path(config_path)
+    if cfg_path.exists():
+        try:
+            with open(cfg_path, 'r', encoding='utf-8') as f:
+                cfg = json.load(f)
+            log_dir = cfg.get("log_dir", log_dir)
+            clear_old_logs = bool(cfg.get("clear_old_logs", clear_old_logs))
+            file_level_name = cfg.get("file_level", file_level_name)
+            console_level_name = cfg.get("console_level", console_level_name)
+            fmt = cfg.get("format", fmt)
+            datefmt = cfg.get("datefmt", datefmt)
+        except Exception:
+            pass
+
+    level_map = {
+        "CRITICAL": logging.CRITICAL,
+        "ERROR": logging.ERROR,
+        "WARNING": logging.WARNING,
+        "INFO": logging.INFO,
+        "DEBUG": logging.DEBUG,
+    }
+    file_level = level_map.get(str(file_level_name).upper(), logging.INFO)
+    console_level = level_map.get(str(console_level_name).upper(), logging.INFO)
+
     # Создаем директорию для логов
     log_path = Path(log_dir)
     
@@ -39,21 +74,18 @@ def setup_logger(log_dir: str = "logs", log_level: int = logging.INFO, clear_old
     log_filepath = log_path / log_filename
     
     # Создаем форматтер
-    formatter = logging.Formatter(
-        '%(asctime)s - [%(levelname)s] - %(name)s - %(message)s',
-        datefmt='%Y-%m-%d %H:%M:%S'
-    )
+    formatter = logging.Formatter(fmt, datefmt=datefmt)
     
     # Создаем логгер
     logger = logging.getLogger('multi_agent_system')
-    logger.setLevel(log_level)
+    logger.setLevel(min(file_level, console_level))
     
     # Удаляем старые обработчики, если есть
     logger.handlers.clear()
     
     # Обработчик для записи в файл
     file_handler = logging.FileHandler(log_filepath, encoding='utf-8')
-    file_handler.setLevel(log_level)
+    file_handler.setLevel(file_level)
     file_handler.setFormatter(formatter)
     logger.addHandler(file_handler)
     
@@ -70,7 +102,7 @@ def setup_logger(log_dir: str = "logs", log_level: int = logging.INFO, clear_old
             pass
     
     console_handler = logging.StreamHandler()
-    console_handler.setLevel(log_level)
+    console_handler.setLevel(console_level)
     console_handler.setFormatter(formatter)
     logger.addHandler(console_handler)
     

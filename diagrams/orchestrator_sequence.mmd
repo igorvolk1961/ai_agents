@@ -1,0 +1,56 @@
+%% Mermaid: Orchestrator Function-Calling Sequence (with tools)
+sequenceDiagram
+    participant U as User
+    participant M as main_ai.py
+    participant O as OrchestratorAgent
+    participant D as DateSimulator
+    participant W as WeatherSimulator
+    participant R as RAGSimulator
+    participant C as ConstructionManager
+    participant WA as WorkAnalyzer
+    participant PW as PermitWriter
+    participant RW as ReportWriter
+    participant GWP as GenerateWorkPermitAgent
+    participant GDR as GenerateDeviationReportAgent
+
+    U->>M: запуск с задачей
+    M->>O: run_task(task_description)
+
+    Note over O: Анализ descriptions tools
+    O->>D: get_current_date [tool]
+    D-->>O: date
+    O->>W: get_weather [tool]
+    W-->>O: weather
+    O->>R: get_document work_schedule [tool]
+    R-->>O: work_schedule | document_not_found
+    O->>R: get_document regulations [tool]
+    R-->>O: regulations | document_not_found
+
+    alt отсутствуют данные/документ
+        O-->>M: {error: "...", message: "невозможно выполнить"}
+        M-->>U: ошибка
+    else все данные получены
+        O->>C: analyze_and_process date, weather, work_schedule, regulations [tool]
+        C->>WA: analyze planned_works, regulations, weather
+        WA-->>C: allowed_works, blocked_works, work_status
+        opt есть допустимые работы
+            C->>PW: generate_permit(allowed_works, date, weather)
+            Note over PW: вызывает LLM через GenerateWorkPermitAgent
+            PW->>GWP: generate(allowed_works, date, weather)
+            GWP-->>PW: permit_text
+            PW->>PW: save_work_permit(document_text, filename) [tool]
+            PW-->>C: path_permit
+        end
+        opt есть заблокированные работы
+            C->>RW: generate_report(date, weather, blocked_works, ...)
+            Note over RW: вызывает LLM через GenerateDeviationReportAgent
+            RW->>GDR: generate(date, weather, blocked_works, planned_works, regulations)
+            GDR-->>RW: report_text
+            RW->>RW: save_report(document_text, filename) [tool]
+            RW-->>C: path_report
+        end
+        C-->>O: [paths]
+        O-->>M: {documents: [paths]}
+        M-->>U: пути к документам
+    end
+

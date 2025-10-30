@@ -1,0 +1,49 @@
+%% Mermaid: System Overview (with tools)
+graph LR
+    U[User] -->|Task| MAI[main_ai.py]
+    MAI --> ORC[OrchestratorAgent]
+
+    subgraph OrchestratorAgent - LLM with Function Calling
+        ORC -->|tool|get_date[get_current_date]
+        ORC -->|tool|get_weather[get_weather]
+        ORC -->|tool|get_document[get_document]
+        ORC -.->|tool|est_cost[estimate_work_cost - dummy]
+        ORC -->|tool|anl_proc[analyze_and_process]
+    end
+
+    subgraph Simulators
+        get_date --> DateSim[DateSimulator]
+        get_weather --> WeatherSim[WeatherSimulator]
+        get_document --> RAGSim[RAGSimulator]
+    end
+
+    subgraph AI Construction Pipeline
+        anl_proc --> CM[ConstructionManager]
+        CM --> WA[WorkAnalyzer]
+        CM --> PW[PermitWriter]
+        CM --> RW[ReportWriter]
+    end
+
+    subgraph WorkAnalyzer
+        WA -->|tool| chk[check_work_permissibility]
+    end
+
+    subgraph PermitWriter
+        PW --> GWP[GenerateWorkPermitAgent]
+        GWP -->|LLM| doc_permit[permit_text]
+        PW -->|tool| save_permit[save_work_permit]
+    end
+
+    subgraph ReportWriter
+        RW --> GDR[GenerateDeviationReportAgent]
+        GDR -->|LLM| doc_report[report_text]
+        RW -->|tool| save_report[save_report]
+    end
+
+    save_permit --> DOCS[(documents/)]
+    save_report --> DOCS
+
+    %% Legend for tool edges
+    classDef llm fill:#e8f0fe,stroke:#4c6ef5,stroke-width:1px
+    class ORC llm
+
