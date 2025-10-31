@@ -37,14 +37,14 @@ def setup_test_logging():
     
     # Создаем логгер
     logger = logging.getLogger('multi_agent_system')
-    logger.setLevel(logging.INFO)
+    logger.setLevel(logging.DEBUG)  # Устанавливаем DEBUG, чтобы пропустить все уровни для обработчиков
     
     # Удаляем старые обработчики, если есть
     logger.handlers.clear()
     
     # Обработчик для записи в файл (только для тестов)
     file_handler = logging.FileHandler(log_filepath, encoding='utf-8')
-    file_handler.setLevel(logging.INFO)
+    file_handler.setLevel(logging.DEBUG)  # Включаем DEBUG для диагностики ошибок
     file_handler.setFormatter(formatter)
     logger.addHandler(file_handler)
     

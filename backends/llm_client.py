@@ -129,6 +129,7 @@ class LLMClient(BaseAgent):
         
         self.logger.info(f"Отправка запроса к LLM. Модель: {self.model}")
         self.logger.debug(f"Промпт: {prompt[:100]}..." if len(prompt) > 100 else f"Промпт: {prompt}")
+        self.logger.debug(f"URL соединения: {self.base_url}, API ключ: {'***' if self.api_key else 'нет'}")
         
         try:
             messages = []
@@ -137,6 +138,8 @@ class LLMClient(BaseAgent):
                 messages.append({"role": "system", "content": system_prompt})
             
             messages.append({"role": "user", "content": prompt})
+            
+            self.logger.debug(f"Параметры запроса: model={self.model}, temperature={temperature}, max_tokens={max_tokens}")
             
             response = self.client.chat.completions.create(
                 model=self.model,
@@ -152,7 +155,19 @@ class LLMClient(BaseAgent):
             return result
             
         except Exception as e:
-            self.logger.error(f"Ошибка при обращении к LLM: {e}")
+            import traceback
+            error_type = type(e).__name__
+            error_details = str(e)
+            self.logger.error(f"Ошибка при обращении к LLM: {error_type}: {error_details}")
+            self.logger.debug(f"Полный traceback ошибки:\n{traceback.format_exc()}")
+            # Для HTTP ошибок добавляем больше информации
+            if hasattr(e, 'status_code'):
+                self.logger.debug(f"HTTP статус код: {e.status_code}")
+            if hasattr(e, 'response') and e.response:
+                try:
+                    self.logger.debug(f"HTTP ответ: {e.response.text[:500]}")
+                except:
+                    pass
             raise
     
     def check_connection(self) -> bool:
@@ -165,6 +180,7 @@ class LLMClient(BaseAgent):
         self.logger.info("Проверка подключения к LLM API...")
         
         try:
+            self.logger.debug(f"Проверка соединения: URL={self.base_url}, модель={self.model}")
             # Пробуем отправить простой запрос
             response = self.client.chat.completions.create(
                 model=self.model,
@@ -174,6 +190,18 @@ class LLMClient(BaseAgent):
             self.logger.info("Подключение к LLM API успешно")
             return True
         except Exception as e:
-            self.logger.error(f"Ошибка подключения к LLM API: {e}")
+            import traceback
+            error_type = type(e).__name__
+            error_details = str(e)
+            self.logger.error(f"Ошибка подключения к LLM API: {error_type}: {error_details}")
+            self.logger.debug(f"Полный traceback ошибки:\n{traceback.format_exc()}")
+            # Для HTTP ошибок добавляем больше информации
+            if hasattr(e, 'status_code'):
+                self.logger.debug(f"HTTP статус код: {e.status_code}")
+            if hasattr(e, 'response') and e.response:
+                try:
+                    self.logger.debug(f"HTTP ответ: {e.response.text[:500]}")
+                except:
+                    pass
             return False
 

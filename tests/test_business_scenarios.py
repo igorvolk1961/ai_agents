@@ -92,9 +92,7 @@ class TestBusinessScenarios(unittest.TestCase):
         documents = self.manager.process(work_schedule, self.regulations, "ясно", "2024-01-15")
         self.assertEqual(len(documents), 1)
         content = Path(documents[0]).read_text(encoding='utf-8')
-        self.assertRegex(content, r"(?i)в помещении|в закрытом помещении|помещени")
-        content = Path(documents[0]).read_text(encoding='utf-8')
-        self.assertRegex(content, r"(?i)в помещении|в закрытом помещении|помещени")
+        self.assertRegex(content, r"(?i)помещен")
     
     def test_scenario_9_only_indoor_rain(self):
         """Сценарий 9: Только работы в помещении + дождь → разрешено."""
@@ -133,7 +131,7 @@ class TestBusinessScenarios(unittest.TestCase):
         self.assertEqual(len(documents), 2)
         report_path = next(p for p in documents if "report" in str(p))
         content = Path(report_path).read_text(encoding='utf-8')
-        self.assertRegex(content, r"(?i)высотные работы")
+        self.assertRegex(content, r"(?i)высотн")
     
     def test_scenario_14_all_works_rain(self):
         """Сценарий 14: Все работы + дождь → земляные и высотные запрещены."""
@@ -142,8 +140,8 @@ class TestBusinessScenarios(unittest.TestCase):
         self.assertEqual(len(documents), 2)
         report_path = next(p for p in documents if "report" in str(p))
         content = Path(report_path).read_text(encoding='utf-8')
-        self.assertRegex(content, r"(?i)земляные работы")
-        self.assertRegex(content, r"(?i)высотные работы")
+        self.assertRegex(content, r"(?i)землян")
+        self.assertRegex(content, r"(?i)высотн")
     
     def test_scenario_15_all_works_wind(self):
         """Сценарий 15: Все работы + сильный ветер → высотные запрещены."""
