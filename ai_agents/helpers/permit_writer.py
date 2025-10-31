@@ -8,7 +8,7 @@ from typing import List
 
 from logger import get_logger
 from ai_agents.generate_work_permit_agent import GenerateWorkPermitAgent
-from ai_agents.tools import save_work_permit_execute
+from ai_agents.tools import save_work_permit
 
 
 class PermitWriter:
@@ -44,7 +44,7 @@ class PermitWriter:
 
         # 2) Сохранение документа
         filename = f"work_permit_{date}"
-        path = save_work_permit_execute(
+        path = save_work_permit(
             document_text=permit_text,
             filename=filename,
         )

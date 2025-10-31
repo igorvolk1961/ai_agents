@@ -8,7 +8,7 @@ from typing import List, Dict, Any
 
 from logger import get_logger
 from ai_agents.generate_deviation_report_agent import GenerateDeviationReportAgent
-from ai_agents.tools import save_report_execute
+from ai_agents.tools import save_report
 
 
 class ReportWriter:
@@ -59,7 +59,7 @@ class ReportWriter:
 
         # 2) Сохранение документа
         filename = f"deviation_report_{date}"
-        path = save_report_execute(
+        path = save_report(
             document_text=report_text,
             filename=filename,
         )

@@ -7,10 +7,7 @@
 from typing import Dict, Any
 
 from logger import get_logger
-from ai_agents.tools import (
-    CHECK_WORK_PERMISSIBILITY_DEF,
-    check_work_permissibility_execute,
-)
+from ai_agents.tools import check_work_permissibility
 
 
 class WorkAnalyzer:
@@ -38,7 +35,7 @@ class WorkAnalyzer:
         self.logger.debug(f"План работ: {planned_works}")
         self.logger.debug(f"Погода: {weather}")
 
-        result = check_work_permissibility_execute(
+        result = check_work_permissibility(
             planned_works=planned_works,
             regulations=regulations,
             weather=weather,

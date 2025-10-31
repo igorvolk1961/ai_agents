@@ -15,19 +15,14 @@ from logger import get_logger
 from ai_agents.base_ai_agent import BaseAIAgent
  
 from ai_agents.tools import (
-    # Определения
+    # Определения (список)
     ORCHESTRATOR_TOOLS,
-    GET_CURRENT_DATE_DEF,
-    GET_WEATHER_DEF,
-    GET_DOCUMENT_DEF,
-    ESTIMATE_WORK_COST_DEF,
-    ANALYZE_AND_PROCESS_DEF,
-    # Исполнители
-    get_current_date_execute,
-    get_weather_execute,
-    get_document_execute,
-    estimate_work_cost_execute,
-    analyze_and_process_execute,
+    # Экземпляры tools (используем напрямую: tool.definition и tool как callable)
+    get_current_date,
+    get_weather,
+    get_document,
+    estimate_work_cost,
+    analyze_and_process,
 )
 
 
@@ -48,14 +43,14 @@ class OrchestratorAgent(BaseAIAgent):
 
         # Регистрация функций для function calling
         # Базовые источники данных
-        self.register_function(get_current_date_execute, GET_CURRENT_DATE_DEF)
-        self.register_function(get_weather_execute, GET_WEATHER_DEF)
-        self.register_function(get_document_execute, GET_DOCUMENT_DEF)
+        self.register_function(get_current_date, get_current_date.definition)
+        self.register_function(get_weather, get_weather.definition)
+        self.register_function(get_document, get_document.definition)
         # Фиктивный инструмент (не должен вызываться без надобности)
-        self.register_function(estimate_work_cost_execute, ESTIMATE_WORK_COST_DEF)
+        self.register_function(estimate_work_cost, estimate_work_cost.definition)
 
         # Инструмент сам создаёт ConstructionManager внутри
-        self.register_function(analyze_and_process_execute, ANALYZE_AND_PROCESS_DEF)
+        self.register_function(analyze_and_process, analyze_and_process.definition)
 
     def process(self, task_description: str) -> Dict[str, Any]:
         """Запускает задачу. Возвращает результат или ошибку невозможности выполнения.

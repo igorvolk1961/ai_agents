@@ -1,81 +1,78 @@
 """Пакет с определениями и реализациями всех tools для function calling."""
 
-# Импортируем все tool определения и функции
-from .get_current_date import TOOL_DEFINITION as GET_CURRENT_DATE_DEF, execute as get_current_date_execute
-from .get_weather import TOOL_DEFINITION as GET_WEATHER_DEF, execute as get_weather_execute
-from .get_document import TOOL_DEFINITION as GET_DOCUMENT_DEF, execute as get_document_execute
-from .estimate_work_cost import TOOL_DEFINITION as ESTIMATE_WORK_COST_DEF, execute as estimate_work_cost_execute
-from .check_work_permissibility import TOOL_DEFINITION as CHECK_WORK_PERMISSIBILITY_DEF, execute as check_work_permissibility_execute
-from .generate_work_permit import TOOL_DEFINITION as GENERATE_WORK_PERMIT_DEF, execute as generate_work_permit_execute
-from .save_work_permit import TOOL_DEFINITION as SAVE_WORK_PERMIT_DEF, execute as save_work_permit_execute
-from .generate_deviation_report import TOOL_DEFINITION as WRITE_DEVIATION_REPORT_DEF, execute as write_deviation_report_execute
-from .save_report import TOOL_DEFINITION as SAVE_REPORT_DEF, execute as save_report_execute
-from .analyze_work_situation import TOOL_DEFINITION as ANALYZE_WORK_SITUATION_DEF, execute as analyze_work_situation_execute
-from .decide_document_strategy import TOOL_DEFINITION as DECIDE_DOCUMENT_STRATEGY_DEF, execute as decide_document_strategy_execute
-from .generate_required_documents import TOOL_DEFINITION as GENERATE_REQUIRED_DOCUMENTS_DEF, execute as generate_required_documents_execute
-from .analyze_and_process import TOOL_DEFINITION as ANALYZE_AND_PROCESS_DEF, execute as analyze_and_process_execute
+# Импортируем все tool классы
+from .get_current_date import GetCurrentDateTool
+from .get_weather import GetWeatherTool
+from .get_document import GetDocumentTool
+from .estimate_work_cost import EstimateWorkCostTool
+from .analyze_and_process import AnalyzeAndProcessTool
+from .check_work_permissibility import CheckWorkPermissibilityTool
+from .generate_work_permit import GenerateWorkPermitTool
+from .save_work_permit import SaveWorkPermitTool
+from .generate_deviation_report import GenerateDeviationReportTool
+from .save_report import SaveReportTool
+from .analyze_work_situation import AnalyzeWorkSituationTool
+from .decide_document_strategy import DecideDocumentStrategyTool
+from .generate_required_documents import GenerateRequiredDocumentsTool
+
+# Создаем экземпляры tools для использования (используем напрямую: tool.definition и tool как callable)
+get_current_date = GetCurrentDateTool()
+get_weather = GetWeatherTool()
+get_document = GetDocumentTool()
+estimate_work_cost = EstimateWorkCostTool()
+analyze_and_process = AnalyzeAndProcessTool()
+check_work_permissibility = CheckWorkPermissibilityTool()
+generate_work_permit = GenerateWorkPermitTool()
+save_work_permit = SaveWorkPermitTool()
+generate_deviation_report = GenerateDeviationReportTool()
+save_report = SaveReportTool()
+analyze_work_situation = AnalyzeWorkSituationTool()
+decide_document_strategy = DecideDocumentStrategyTool()
+generate_required_documents = GenerateRequiredDocumentsTool()
 
 # Экспортируем все определения tools для удобного использования
 __all__ = [
-    # Определения для OrchestratorAgent (5 функций)
-    'GET_CURRENT_DATE_DEF',
-    'GET_WEATHER_DEF',
-    'GET_DOCUMENT_DEF',
-    'ESTIMATE_WORK_COST_DEF',
-    'ANALYZE_AND_PROCESS_DEF',
-    # Определения для WorkAnalyzer (1 функция)
-    'CHECK_WORK_PERMISSIBILITY_DEF',
-    # Определения для PermitGenerator (2 функции)
-    'GENERATE_WORK_PERMIT_DEF',
-    'SAVE_WORK_PERMIT_DEF',
-    # Определения для ReportWriter (2 функции)
-    'WRITE_DEVIATION_REPORT_DEF',
-    'SAVE_REPORT_DEF',
-    # Определения для AIConstructionManager (3 функции)
-    'ANALYZE_WORK_SITUATION_DEF',
-    'DECIDE_DOCUMENT_STRATEGY_DEF',
-    'GENERATE_REQUIRED_DOCUMENTS_DEF',
-    # Функции execute
-    'get_current_date_execute',
-    'get_weather_execute',
-    'get_document_execute',
-    'estimate_work_cost_execute',
-    'check_work_permissibility_execute',
-    'generate_work_permit_execute',
-    'save_work_permit_execute',
-    'write_deviation_report_execute',
-    'save_report_execute',
-    'analyze_work_situation_execute',
-    'decide_document_strategy_execute',
-    'generate_required_documents_execute',
-    'analyze_and_process_execute',
+    # Экземпляры tools (используем напрямую: tool.definition вместо промежуточных переменных)
+    'get_current_date',
+    'get_weather',
+    'get_document',
+    'estimate_work_cost',
+    'analyze_and_process',
+    'check_work_permissibility',
+    'generate_work_permit',
+    'save_work_permit',
+    'generate_deviation_report',
+    'save_report',
+    'analyze_work_situation',
+    'decide_document_strategy',
+    'generate_required_documents',
 ]
 
 # Списки всех tool определений по агентам (для удобной регистрации)
 ORCHESTRATOR_TOOLS = [
-    GET_CURRENT_DATE_DEF,
-    GET_WEATHER_DEF,
-    GET_DOCUMENT_DEF,
-    ESTIMATE_WORK_COST_DEF,
-    ANALYZE_AND_PROCESS_DEF,
+    get_current_date.definition,
+    get_weather.definition,
+    get_document.definition,
+    estimate_work_cost.definition,
+    analyze_and_process.definition,
 ]
 
 WORK_ANALYZER_TOOLS = [
-    CHECK_WORK_PERMISSIBILITY_DEF,
+    check_work_permissibility.definition,
 ]
 
 PERMIT_GENERATOR_TOOLS = [
-    GENERATE_WORK_PERMIT_DEF,
-    SAVE_WORK_PERMIT_DEF,
+    generate_work_permit.definition,
+    save_work_permit.definition,
 ]
 
 REPORT_WRITER_TOOLS = [
-    WRITE_DEVIATION_REPORT_DEF,
-    SAVE_REPORT_DEF,
+    generate_deviation_report.definition,
+    save_report.definition,
 ]
 
 AICONSTRUCTION_MANAGER_TOOLS = [
-    ANALYZE_WORK_SITUATION_DEF,
-    DECIDE_DOCUMENT_STRATEGY_DEF,
-    GENERATE_REQUIRED_DOCUMENTS_DEF,
+    analyze_work_situation.definition,
+    decide_document_strategy.definition,
+    generate_required_documents.definition,
 ]

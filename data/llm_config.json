@@ -1,5 +1,5 @@
 {
-  "model_type": "olama-qwen2.5:7b",
+  "model_type": "deepseek",
   "deepseek": {
     "url": "https://api.deepseek.com/v1",
     "model": "deepseek-chat",
