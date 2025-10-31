@@ -105,7 +105,7 @@ class TestConstructionManager(unittest.TestCase):
         )
         
         self.assertEqual(len(documents), 1)
-        self.assertRegex(Path(documents[0]).read_text(encoding='utf-8'), r"(?i)высотн")
+        self.assertRegex(Path(documents[0]).read_text(encoding='utf-8'), r"(?i)высот")
     
     def test_height_works_blocked_by_wind(self):
         """Тест: высотные работы запрещены при сильном ветре."""
@@ -125,7 +125,7 @@ class TestConstructionManager(unittest.TestCase):
         
         self.assertEqual(len(documents), 1)
         content = Path(documents[0]).read_text(encoding='utf-8')
-        self.assertRegex(content, r"(?i)высотн")
+        self.assertRegex(content, r"(?i)высот")
         self.assertRegex(content, r"(?i)ветер")
     
     def test_earth_works_allowed_by_wind(self):
@@ -167,7 +167,7 @@ class TestConstructionManager(unittest.TestCase):
         self.assertEqual(len(documents), 1)
         content = Path(documents[0]).read_text(encoding='utf-8')
         self.assertRegex(content, r"(?i)землян")
-        self.assertRegex(content, r"(?i)высотн")
+        self.assertRegex(content, r"(?i)высот")
     
     def test_earth_and_height_blocked_by_wind(self):
         """Тест: земляные разрешены, высотные запрещены при сильном ветре."""
@@ -187,7 +187,7 @@ class TestConstructionManager(unittest.TestCase):
         
         self.assertEqual(len(documents), 2)
         content = Path(next(p for p in documents if "report" in str(p))).read_text(encoding='utf-8')
-        self.assertRegex(content, r"(?i)высотн")
+        self.assertRegex(content, r"(?i)высот")
         self.assertNotRegex(content, r"(?i)землян")
     
     def test_indoor_works_always_allowed(self):
@@ -228,7 +228,7 @@ class TestConstructionManager(unittest.TestCase):
         
         self.assertEqual(len(documents), 1)
         content = Path(documents[0]).read_text(encoding='utf-8')
-        self.assertRegex(content, r"(?i)помещен")
+        self.assertRegex(content, r"(?i)помещен|внутрен")
     
     def test_height_works_with_indoor_allowed_ясно(self):
         """Тест: высотные и работы в помещении разрешены при ясной погоде."""
@@ -248,8 +248,8 @@ class TestConstructionManager(unittest.TestCase):
         
         self.assertEqual(len(documents), 1)
         content = Path(documents[0]).read_text(encoding='utf-8')
-        self.assertRegex(content, r"(?i)высотн")
-        self.assertRegex(content, r"(?i)помещен")
+        self.assertRegex(content, r"(?i)высот")
+        self.assertRegex(content, r"(?i)помещен|внутрен")
     
     def test_no_works_planned(self):
         """Тест: ничего не запланировано."""

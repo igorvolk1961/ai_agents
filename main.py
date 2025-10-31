@@ -1,52 +1,35 @@
-"""Точка входа в приложение мультиагентной системы."""
-import logging
+import sys
 from logger import setup_logger
-from agents.orchestrator import Orchestrator
-
+from ai_agents.orchestrator_agent import OrchestratorAgent
 
 def main():
-    """Основная функция запуска системы."""
-    # Инициализация логирования
     logger = setup_logger()
-    logger.info("=" * 70)
-    logger.info("Запуск мультиагентной системы для автоматизации деятельности должностных лиц")
-    logger.info("=" * 70)
-    
-    print("=== Мультиагентная система для автоматизации деятельности должностных лиц ===\n")
-    
+    logger.info("Старт AI orchestration main_ai.py")
+    # if len(sys.argv) > 1:
+    #     task = " ".join(sys.argv[1:])
+    # else:
+    #     print("Введите задачу для OrchestratorAgent:")
+    #     task = input().strip()
+    task = "Сформировать наряд-допуск на выполнение работ согласно плану-графику работ и регламенту безопасности"
+    logger.info(f"Поступившая задача: {task}")
     try:
-        # Создаем оркестратор
-        logger.info("Инициализация оркестратора...")
-        orchestrator = Orchestrator()
-        
-        # Запускаем процесс
-        print("Запуск оркестратора...")
-        logger.info("Начало выполнения основного процесса")
-        result = orchestrator.process()
-        
-        # Выводим результаты
-        print("\n--- Результаты работы системы ---")
-        print(f"Дата: {result['date']}")
-        print(f"Метеосводка: {result['weather']}")
-        print(f"\nПлан-график работ:")
-        for work_type, planned in result['work_schedule']['planned_works'].items():
-            status = "запланировано" if planned else "не запланировано"
-            print(f"  - {work_type}: {status}")
-        
-        print(f"\nСгенерированные документы:")
-        for doc_path in result['generated_documents']:
-            print(f"  - {doc_path}")
-        
-        logger.info("=" * 70)
-        logger.info("Система успешно завершила работу")
-        logger.info("=" * 70)
-        print("\nСистема завершила работу.")
+        orchestrator = OrchestratorAgent()
+        result = orchestrator.process(task)
     except Exception as e:
-        logger.error(f"Произошла ошибка при выполнении: {e}", exc_info=True)
-        print(f"\nОШИБКА: {e}")
-        raise
-
+        logger.error(f"Ошибка исполнения AI: {e}")
+        print(f"Произошла ошибка исполнения AI: {e}")
+        sys.exit(1)
+    if isinstance(result, dict) and result.get("documents"):
+        print("\nAI успешно сгенерировал документы:")
+        for doc in result["documents"]:
+            print("-", doc)
+        logger.info(f"AI сгенерировал документы: {result['documents']}")
+    elif isinstance(result, dict) and result.get("error"):
+        print(f"Задача не выполнена: {result.get('message')}")
+        logger.warning(f"Причина отказа: {result}")
+    else:
+        print(f"AI завершил без результата: {result}")
+        logger.warning(f"AI завершил без результата: {result}")
 
 if __name__ == "__main__":
     main()
-

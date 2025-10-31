@@ -5,7 +5,7 @@
   - LLM_MODEL_TYPE: одиночный профиль (если LLM_PROFILES не задан)
 Поведение по умолчанию: используется текущий model_type в конфиге.
 
-Всегда устанавливается fc_max_steps=1 на время тестов.
+Всегда устанавливается fc_max_steps=2 на время тестов (минимум по требованию валидации).
 """
 import unittest
 import sys
@@ -83,7 +83,7 @@ def create_test_suite():
     
     return suite
 
-def override_llm_config(model_type: str | None, fc_max_steps: int = 1):
+def override_llm_config(model_type: str | None, fc_max_steps: int = 2):
     cfg_path = project_root / "data" / "llm_config.json"
     with open(cfg_path, "r", encoding="utf-8") as f:
         data = json.load(f)
@@ -94,10 +94,10 @@ def override_llm_config(model_type: str | None, fc_max_steps: int = 1):
         json.dump(data, f, ensure_ascii=False, indent=2)
 
 def run_once(profile_name: str | None) -> tuple[bool, unittest.result.TestResult]:
-    # Устанавливаем конфиг LLM: выбранный профиль и fc_max_steps=1
+    # Устанавливаем конфиг LLM: выбранный профиль и fc_max_steps=2 (минимум по требованию валидации)
     try:
-        override_llm_config(profile_name, fc_max_steps=1)
-        test_logger.info(f"Установлен LLM профиль: {profile_name or '<current>'}, fc_max_steps=1")
+        override_llm_config(profile_name, fc_max_steps=2)
+        test_logger.info(f"Установлен LLM профиль: {profile_name or '<current>'}, fc_max_steps=2")
     except Exception as e:
         test_logger.error(f"Не удалось применить настройки LLM для профиля {profile_name}: {e}")
 

@@ -1,11 +1,19 @@
 """Tool для проверки допустимости работ согласно регламенту и погодным условиям."""
-from typing import Dict, Any, List
+import json
+from typing import Dict, Any
 
 from ai_agents.tools.base_tool import BaseTool
+from ai_agents.check_work_permissibility_agent import CheckWorkPermissibilityAgent
+from logger import get_logger
+
+_log = get_logger("tool.check_work_permissibility")
 
 
 class CheckWorkPermissibilityTool(BaseTool):
-    """Tool для проверки допустимости работ согласно регламенту и погодным условиям."""
+    """Tool для проверки допустимости работ согласно регламенту и погодным условиям.
+    
+    Использует LLM для работы с произвольной структурой входных данных.
+    """
     
     @property
     def definition(self) -> Dict[str, Any]:
@@ -14,17 +22,17 @@ class CheckWorkPermissibilityTool(BaseTool):
             "type": "function",
             "function": {
                 "name": "check_work_permissibility",
-                "description": "Проверяет разрешенность каждого запланированного вида работ согласно регламенту и погодным условиям. Анализирует каждый тип запланированных работ на соответствие правилам безопасности. Логика проверки единообразна для всех видов работ: проверка, что текущая погода входит в список разрешенных погод из регламента для данного типа работ. Особый статус каких-либо видов работ определяется только регламентом, а не специальной логикой в коде.",
+                "description": "Проверяет разрешенность каждого запланированного вида работ согласно регламенту и погодным условиям. Работает с произвольной структурой входных данных - анализирует структуру плана работ и регламента, извлекает информацию о запланированных работах и правилах, сравнивает с текущей погодой. Возвращает список разрешенных и заблокированных работ с обоснованием.",
                 "parameters": {
                     "type": "object",
                     "properties": {
                         "planned_works": {
                             "type": "object",
-                            "description": "Словарь с запланированными работами (ключи - типы работ, значения - bool)"
+                            "description": "Словарь или объект с запланированными работами (структура может быть произвольной)"
                         },
                         "regulations": {
                             "type": "object",
-                            "description": "Регламент проведения работ с правилами для каждого типа работ"
+                            "description": "Регламент проведения работ с правилами для каждого типа работ (структура может быть произвольной)"
                         },
                         "weather": {
                             "type": "string",
@@ -36,13 +44,13 @@ class CheckWorkPermissibilityTool(BaseTool):
             }
         }
     
-    def execute(self, planned_works: Dict[str, bool], regulations: Dict[str, Any], weather: str) -> Dict[str, Any]:
+    def execute(self, planned_works: Dict[str, Any], regulations: Dict[str, Any], weather: str) -> Dict[str, Any]:
         """
-        Проверяет разрешенность каждого запланированного вида работ.
+        Проверяет разрешенность каждого запланированного вида работ с использованием LLM.
         
         Args:
-            planned_works: Словарь с запланированными работами (например, {"earth_works": True, "height_works": False})
-            regulations: Регламент с правилами (например, {"rules": {"earth_works": ["ясно", "сильный ветер"]}})
+            planned_works: Словарь или объект с запланированными работами (может иметь любую структуру)
+            regulations: Регламент с правилами (может иметь любую структуру)
             weather: Метеорологическая сводка ("ясно", "дождь", "сильный ветер")
         
         Returns:
@@ -55,61 +63,18 @@ class CheckWorkPermissibilityTool(BaseTool):
                 "reasoning": str
             }
         """
-        work_status = []
-        allowed_works = []
-        blocked_works = []
-        
-        rules = regulations.get("rules", {})
-        
-        # Маппинг типов работ на русские названия (можно расширить)
-        work_names = {
-            "earth_works": "земляные работы",
-            "height_works": "высотные работы",
-            "indoor_works": "работы в помещении"
-        }
-        
-        # Проверяем каждый запланированный вид работ
-        for work_type, is_planned in planned_works.items():
-            if not is_planned:
-                continue  # Пропускаем незапланированные работы
-            
-            work_name = work_names.get(work_type, work_type)
-            
-            # Получаем список разрешенных погод для данного типа работ из регламента
-            allowed_weathers = rules.get(work_type, [])
-            
-            # Проверяем, разрешена ли текущая погода
-            is_allowed = weather in allowed_weathers
-            
-            if is_allowed:
-                reason = f"Работы разрешены при погоде: {weather}"
-                allowed_works.append(work_name)
-            else:
-                reason = f"Работы запрещены при погоде: {weather}. Разрешенные погоды: {', '.join(allowed_weathers)}"
-                blocked_works.append(work_name)
-            
-            work_status.append({
-                "work_type": work_type,
-                "work_name": work_name,
-                "allowed": is_allowed,
-                "reason": reason
-            })
-        
-        has_blocked = len(blocked_works) > 0
-        
-        reasoning = f"Проверено видов работ: {len(work_status)}. "
-        if has_blocked:
-            reasoning += f"Заблокировано: {', '.join(blocked_works)}. "
-        if allowed_works:
-            reasoning += f"Разрешено: {', '.join(allowed_works)}."
-        
-        return {
-            "work_status": work_status,
-            "allowed_works": allowed_works,
-            "blocked_works": blocked_works,
-            "has_blocked": has_blocked,
-            "reasoning": reasoning
-        }
+        try:
+            # Создаем агента для анализа произвольной структуры данных
+            agent = CheckWorkPermissibilityAgent()
+            result = agent.process(
+                planned_works=planned_works,
+                regulations=regulations,
+                weather=weather
+            )
+            return result
+        except Exception as e:
+            _log.error(f"Ошибка при проверке допустимости работ: {e}")
+            raise RuntimeError(f"Ошибка при проверке допустимости работ: {e}")
 
 
 # Для обратной совместимости - создаем экземпляр по умолчанию

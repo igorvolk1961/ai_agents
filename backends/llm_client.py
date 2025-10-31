@@ -75,7 +75,13 @@ class LLMClient(BaseAgent):
                 self.api_key = api_key or provider_cfg.get("api_key", "")
                 self.default_temperature = config.get("temperature", default_temperature)
                 self.default_max_tokens = config.get("max_tokens", default_max_tokens)
-                self.fc_max_steps = int(config.get("fc_max_steps", 8))
+                fc_max_steps_value = int(config.get("fc_max_steps", 8))
+                if fc_max_steps_value <= 1:
+                    raise ValueError(
+                        f"fc_max_steps должен быть больше 1 (получено {fc_max_steps_value}). "
+                        f"При fc_max_steps=1 недостаточно итераций для сбора данных и обработки."
+                    )
+                self.fc_max_steps = fc_max_steps_value
                 self.logger.info(f"Конфигурация (профиль {model_type}): base_url={self.base_url}, модель={self.model}")
             else:
                 self.logger.warning(f"Конфигурационный файл не найден: {config_path}, используются значения по умолчанию")
